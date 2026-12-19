@@ -7,23 +7,25 @@
 <style>
   :root {
     --bg: #03090b;
-    --bg-elev: rgba(6, 17, 20, 0.56);
-    --surface: rgba(153, 246, 228, 0.032);
-    --surface-hover: rgba(94, 234, 212, 0.085);
-    --line: rgba(153, 246, 228, 0.16);
-    --line-strong: rgba(153, 246, 228, 0.48);
+    --line: rgba(153, 246, 228, 0.14);
+    --line-strong: rgba(153, 246, 228, 0.46);
     --ink: #ecf7f5;
+    --ink-soft: rgba(226, 244, 240, 0.8);
     --ink-muted: #7ea3a1;
     --cyan: #2dd4bf;
     --cyan-soft: #5eead4;
     --jade: #99f6e4;
     --glacier: #67e8f9;
-    --ease: cubic-bezier(0.16, 1, 0.3, 1);
 
-    /* Zero external resources: curated system font stacks with extreme typographic contrast */
-    --font-serif: "Didot", "Bodoni MT", "Times New Roman", Georgia, "Songti SC", "STSong", serif;
+    /* Nonlinear silky & elastic spring curves */
+    --ease-silk: cubic-bezier(0.16, 1, 0.3, 1);
+    --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+    --spring-soft: cubic-bezier(0.22, 1.32, 0.36, 1);
+
+    /* Zero external resources: curated system font stacks */
+    --font-serif: "Didot", "Bodoni MT", "Times New Roman", Georgia, "Songti SC", "STSong", "Noto Serif CJK SC", serif;
     --font-brutal: "Impact", "Arial Black", "Helvetica Neue", "PingFang SC", sans-serif;
-    --font-italic: "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
+    --font-italic: "Palatino Linotype", "Book Antiqua", Palatino, Georgia, "Songti SC", serif;
     --font-mono: "SF Mono", "Menlo", "Consolas", "Liberation Mono", "Courier New", monospace;
     --font-geo: "Futura", "Century Gothic", "Avenir Next", "Helvetica Neue", sans-serif;
     --font-slab: "Rockwell", "Courier Bold", Georgia, serif;
@@ -52,10 +54,10 @@
     background: var(--bg);
     color: var(--ink);
     overflow-x: hidden;
-    line-height: 1.5;
+    line-height: 1.75;
   }
 
-  /* Full-viewport WebGL liquid-silk cyan shader */
+  /* Full-viewport WebGL liquid-silk cyan shader + curl streamline layer */
   #shaderCanvas,
   #flowCanvas {
     position: fixed;
@@ -65,27 +67,38 @@
     pointer-events: none;
     display: block;
   }
-
-  #shaderCanvas {
-    z-index: 0;
-  }
-
+  #shaderCanvas { z-index: 0; }
   #flowCanvas {
     z-index: 1;
     mix-blend-mode: screen;
-    opacity: 0.92;
+    opacity: 0.9;
   }
 
-  /* Self-contained subtle film grain texture (zero network requests) */
+  /* Self-contained film grain (zero external requests) */
   body::before {
     content: "";
     position: fixed;
     inset: 0;
     z-index: 2;
     pointer-events: none;
-    opacity: 0.04;
+    opacity: 0.038;
     background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 220 220' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
     background-size: 220px 220px;
+  }
+
+  /* Reading progress hairline */
+  .progress-bar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    height: 2px;
+    width: 100%;
+    z-index: 40;
+    pointer-events: none;
+    transform-origin: left center;
+    transform: scaleX(0);
+    background: linear-gradient(90deg, #0d9488, #5eead4, #cffafe);
+    box-shadow: 0 0 14px rgba(94, 234, 212, 0.72);
   }
 
   /* Poetic mist vignette */
@@ -94,15 +107,15 @@
     inset: 0;
     z-index: 2;
     pointer-events: none;
-    background: radial-gradient(ellipse at center, transparent 36%, rgba(2, 8, 10, 0.72) 100%);
+    background: radial-gradient(ellipse at center, transparent 32%, rgba(2, 8, 10, 0.76) 100%);
   }
 
   .shell {
     position: relative;
     z-index: 3;
-    max-width: 1320px;
+    max-width: 1180px;
     margin: 0 auto;
-    padding: 0 clamp(20px, 5vw, 56px);
+    padding: 0 clamp(22px, 5vw, 60px);
   }
 
   /* Minimal header */
@@ -111,7 +124,7 @@
     align-items: center;
     justify-content: space-between;
     padding: 26px 0;
-    border-bottom: 1px solid rgba(153, 246, 228, 0.09);
+    border-bottom: 1px solid rgba(153, 246, 228, 0.1);
   }
 
   .monogram {
@@ -136,7 +149,7 @@
   nav {
     display: flex;
     align-items: center;
-    gap: clamp(16px, 3vw, 32px);
+    gap: clamp(14px, 2.8vw, 30px);
   }
 
   .nav-btn {
@@ -145,17 +158,21 @@
     color: var(--ink-muted);
     font-family: var(--font-mono);
     font-size: 0.72rem;
-    letter-spacing: 0.2em;
+    letter-spacing: 0.18em;
     text-transform: uppercase;
     cursor: pointer;
     padding: 6px 2px;
-    transition: color 0.22s var(--ease);
+    transition: color 0.24s var(--ease-silk), transform 0.32s var(--spring);
     position: relative;
   }
 
   .nav-btn:hover,
   .nav-btn.is-active {
     color: var(--jade);
+  }
+
+  .nav-btn:active {
+    transform: scale(0.92);
   }
 
   .nav-btn::after {
@@ -168,7 +185,7 @@
     background: linear-gradient(90deg, transparent, var(--cyan-soft), transparent);
     transform: scaleX(0);
     transform-origin: center;
-    transition: transform 0.25s var(--ease);
+    transition: transform 0.36s var(--spring);
   }
 
   .nav-btn:hover::after,
@@ -184,29 +201,28 @@
     justify-content: center;
     align-items: center;
     text-align: center;
-    padding: clamp(44px, 8vh, 88px) 0 clamp(36px, 6vh, 64px);
+    padding: clamp(44px, 8vh, 88px) 0 clamp(40px, 7vh, 72px);
     position: relative;
   }
 
   .hero-frame {
     position: relative;
     width: 100%;
-    padding: clamp(32px, 6vw, 72px) clamp(12px, 2vw, 32px);
+    padding: clamp(36px, 6vw, 76px) clamp(12px, 2vw, 32px);
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
   }
 
-  /* Delicate celadon corner brackets */
   .corner {
     position: absolute;
     width: 18px;
     height: 18px;
     pointer-events: none;
-    border-color: rgba(153, 246, 228, 0.36);
+    border-color: rgba(153, 246, 228, 0.34);
     border-style: solid;
-    transition: all 0.38s var(--ease);
+    transition: all 0.55s var(--spring);
   }
   .corner-tl { top: 0; left: 0; border-width: 1px 0 0 1px; }
   .corner-tr { top: 0; right: 0; border-width: 1px 1px 0 0; }
@@ -214,19 +230,20 @@
   .corner-br { bottom: 0; right: 0; border-width: 0 1px 1px 0; }
 
   .hero-frame:hover .corner {
-    width: 30px;
-    height: 30px;
-    border-color: rgba(153, 246, 228, 0.78);
+    width: 32px;
+    height: 32px;
+    border-color: rgba(153, 246, 228, 0.8);
   }
 
   .hero-word-wrap {
-    min-height: clamp(114px, 22vw, 244px);
+    min-height: clamp(114px, 22vw, 246px);
     display: flex;
     align-items: center;
     justify-content: center;
     width: 100%;
     cursor: pointer;
     user-select: none;
+    perspective: 900px;
   }
 
   .hero-word {
@@ -248,15 +265,28 @@
     background-clip: text;
     color: transparent;
     animation: shimmer 3.2s linear infinite;
-    transition: opacity 0.14s var(--ease), transform 0.2s var(--ease), filter 0.16s var(--ease);
+    transition:
+      opacity 0.16s var(--ease-silk),
+      transform 0.48s var(--spring),
+      filter 0.24s var(--ease-silk);
     will-change: transform, opacity;
-    filter: drop-shadow(0 0 38px rgba(45, 212, 191, 0.22)) drop-shadow(0 16px 42px rgba(0, 0, 0, 0.65));
+    filter: drop-shadow(0 0 38px rgba(45, 212, 191, 0.24)) drop-shadow(0 16px 42px rgba(0, 0, 0, 0.65));
   }
 
   .hero-word.is-switching {
     opacity: 0;
-    transform: translateY(10px) scale(0.965);
-    filter: blur(7px);
+    transform: translateY(18px) scale(0.92) rotateX(18deg);
+    filter: blur(8px);
+  }
+
+  .hero-word.is-pop {
+    animation: shimmer 3.2s linear infinite, springPop 0.56s var(--spring) 1;
+  }
+
+  @keyframes springPop {
+    0% { transform: translateY(16px) scale(0.91) rotateX(-12deg); }
+    52% { transform: translateY(-4px) scale(1.032) rotateX(0deg); }
+    100% { transform: translateY(0) scale(1) rotateX(0deg); }
   }
 
   @keyframes shimmer {
@@ -269,7 +299,6 @@
     font-family: var(--font-serif);
     font-weight: 400;
     letter-spacing: -0.02em;
-    font-style: normal;
   }
   .hero-word[data-style="brutal"] {
     font-family: var(--font-brutal);
@@ -310,7 +339,6 @@
     font-size: clamp(3rem, 11.4vw, 10.2rem);
   }
 
-  /* Quiet hairline divider */
   .hero-rule {
     width: 72px;
     height: 1px;
@@ -319,18 +347,16 @@
     opacity: 0.78;
   }
 
-  /* Restrained poetic statement */
   .statement {
     font-family: var(--font-serif);
-    font-size: clamp(1rem, 2.05vw, 1.36rem);
+    font-size: clamp(1rem, 2.1vw, 1.38rem);
     letter-spacing: 0.24em;
-    color: rgba(236, 247, 245, 0.9);
+    color: rgba(236, 247, 245, 0.92);
     font-weight: 400;
-    max-width: 90vw;
     text-shadow: 0 2px 24px rgba(3, 18, 20, 0.8);
   }
 
-  /* Glass-jade Tags */
+  /* Glass-jade interactive tags */
   .tags {
     display: flex;
     flex-wrap: wrap;
@@ -342,9 +368,9 @@
 
   .tag {
     position: relative;
-    background: rgba(6, 20, 24, 0.42);
+    background: rgba(6, 20, 24, 0.44);
     border: 1px solid var(--line);
-    color: rgba(212, 235, 232, 0.8);
+    color: rgba(212, 235, 232, 0.84);
     font-family: var(--font-mono);
     font-size: 0.76rem;
     letter-spacing: 0.16em;
@@ -353,11 +379,11 @@
     border-radius: 999px;
     cursor: pointer;
     transition:
-      color 0.22s var(--ease),
-      border-color 0.22s var(--ease),
-      background-color 0.22s var(--ease),
-      transform 0.22s var(--ease),
-      box-shadow 0.22s var(--ease);
+      color 0.26s var(--ease-silk),
+      border-color 0.26s var(--ease-silk),
+      background-color 0.26s var(--ease-silk),
+      transform 0.42s var(--spring),
+      box-shadow 0.34s var(--ease-silk);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
   }
@@ -365,30 +391,34 @@
   .tag:hover {
     color: var(--ink);
     border-color: var(--line-strong);
-    transform: translateY(-2px);
-    background: var(--surface-hover);
-    box-shadow: 0 0 24px rgba(45, 212, 191, 0.18);
+    transform: translateY(-4px) scale(1.045);
+    background: rgba(94, 234, 212, 0.1);
+    box-shadow: 0 8px 26px rgba(45, 212, 191, 0.2);
+  }
+
+  .tag:active {
+    transform: translateY(0) scale(0.95);
   }
 
   .tag.is-active {
     color: #031315;
     background: linear-gradient(120deg, #99f6e4, #2dd4bf);
     border-color: #99f6e4;
-    box-shadow: 0 0 32px rgba(45, 212, 191, 0.42);
+    transform: translateY(-2px) scale(1.03);
+    box-shadow: 0 0 32px rgba(45, 212, 191, 0.44);
   }
 
-  /* Typeface selector dots */
   .stage-controls {
     display: flex;
     align-items: center;
     justify-content: center;
     gap: 10px;
-    margin-top: clamp(30px, 4.6vw, 48px);
+    margin-top: clamp(28px, 4.4vw, 46px);
     flex-wrap: wrap;
   }
 
   .style-dot {
-    background: rgba(5, 16, 19, 0.36);
+    background: rgba(5, 16, 19, 0.38);
     border: 1px solid rgba(153, 246, 228, 0.18);
     color: var(--ink-muted);
     font-family: var(--font-mono);
@@ -399,171 +429,351 @@
     cursor: pointer;
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
-    transition: all 0.2s var(--ease);
+    transition: all 0.36s var(--spring);
   }
 
   .style-dot:hover {
     border-color: rgba(153, 246, 228, 0.56);
     color: var(--ink);
+    transform: translateY(-2px) scale(1.06);
   }
 
   .style-dot.is-active {
     border-color: var(--cyan-soft);
     color: var(--jade);
-    background: rgba(45, 212, 191, 0.16);
-    box-shadow: 0 0 18px rgba(45, 212, 191, 0.2);
+    background: rgba(45, 212, 191, 0.18);
+    box-shadow: 0 0 18px rgba(45, 212, 191, 0.24);
   }
 
-  /* TYPOGRAPHY SPECIMEN GALLERY */
-  .specimen-section {
-    padding: clamp(52px, 8vw, 108px) 0 clamp(60px, 9vw, 120px);
-    border-top: 1px solid rgba(153, 246, 228, 0.1);
+  /* =========================================================
+     EDITORIAL TEXT SHOWCASE (Open canvas — zero boxed cards)
+     ========================================================= */
+  .editorial {
+    position: relative;
+    padding: clamp(64px, 10vw, 132px) 0 clamp(48px, 8vw, 96px);
   }
 
-  .specimen-grid {
+  .section-divider {
+    width: 100%;
+    height: 1px;
+    background: linear-gradient(90deg, rgba(153, 246, 228, 0.38), rgba(153, 246, 228, 0.08), transparent);
+    margin-bottom: clamp(44px, 7vw, 84px);
+    transform-origin: left center;
+    transform: scaleX(0);
+    transition: transform 1.15s var(--ease-silk);
+  }
+  .section-divider.is-in {
+    transform: scaleX(1);
+  }
+
+  /* Opening Manifesto */
+  .manifesto {
+    max-width: 960px;
+    margin: 0 auto clamp(88px, 13vw, 156px);
+    perspective: 1000px;
+  }
+
+  .chapter-label {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.28em;
+    color: var(--cyan-soft);
+    text-transform: uppercase;
+    margin-bottom: clamp(20px, 3vw, 32px);
+    display: inline-flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .chapter-label::before {
+    content: "";
+    width: 28px;
+    height: 1px;
+    background: var(--cyan-soft);
+    opacity: 0.65;
+  }
+
+  .manifesto-lead {
+    font-family: var(--font-serif);
+    font-size: clamp(2rem, 5.2vw, 4.1rem);
+    line-height: 1.28;
+    font-weight: 400;
+    letter-spacing: 0.02em;
+    background: linear-gradient(125deg, #ecf7f5 12%, #99f6e4 52%, #5eead4 88%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    margin-bottom: clamp(32px, 5vw, 52px);
+    text-wrap: balance;
+  }
+
+  .prose-columns {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1px;
-    background: rgba(153, 246, 228, 0.14);
-    border: 1px solid rgba(153, 246, 228, 0.14);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
+    gap: clamp(24px, 5vw, 56px);
   }
 
-  .specimen-card {
-    position: relative;
-    background: var(--bg-elev);
-    padding: clamp(40px, 6vw, 76px) clamp(24px, 4vw, 48px);
+  .prose-text {
+    font-family: var(--font-serif);
+    font-size: clamp(1.02rem, 1.45vw, 1.18rem);
+    line-height: 2.05;
+    color: var(--ink-soft);
+    letter-spacing: 0.03em;
+    text-shadow: 0 2px 18px rgba(2, 12, 14, 0.75);
+  }
+
+  /* Four open-canvas chapters tied to tags */
+  .chapters {
     display: flex;
     flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    min-height: clamp(190px, 24vw, 268px);
-    cursor: pointer;
-    overflow: hidden;
-    border: none;
-    width: 100%;
-    text-align: center;
-    transition: background-color 0.25s var(--ease);
+    gap: 0;
+    margin-bottom: clamp(92px, 14vw, 164px);
   }
 
-  .specimen-card::before {
+  .chapter-row {
+    position: relative;
+    display: grid;
+    grid-template-columns: 110px 1fr;
+    gap: clamp(18px, 4vw, 52px);
+    align-items: start;
+    padding: clamp(44px, 6.5vw, 78px) 0;
+    border-top: 1px solid rgba(153, 246, 228, 0.14);
+    transition: border-color 0.4s var(--ease-silk), transform 0.6s var(--spring);
+    cursor: default;
+  }
+
+  .chapter-row:last-child {
+    border-bottom: 1px solid rgba(153, 246, 228, 0.14);
+  }
+
+  .chapter-row::before {
     content: "";
     position: absolute;
-    inset: 0;
-    background: radial-gradient(circle at 50% 50%, rgba(45, 212, 191, 0.14), transparent 70%);
-    opacity: 0;
-    transition: opacity 0.25s var(--ease);
-    pointer-events: none;
+    top: -1px;
+    left: 0;
+    height: 1px;
+    width: 100%;
+    background: linear-gradient(90deg, var(--jade), var(--cyan), transparent);
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform 0.75s var(--ease-silk);
   }
 
-  .specimen-card:hover {
-    background: rgba(9, 28, 32, 0.72);
+  .chapter-row:hover::before,
+  .chapter-row.is-lit::before {
+    transform: scaleX(1);
   }
 
-  .specimen-card:hover::before,
-  .specimen-card.is-selected::before {
-    opacity: 1;
-  }
-
-  .specimen-card.is-selected {
-    background: rgba(11, 32, 36, 0.76);
-    box-shadow: inset 0 0 0 1px rgba(94, 234, 212, 0.56);
-  }
-
-  .specimen-word {
-    position: relative;
-    z-index: 1;
-    color: var(--ink);
-    line-height: 1;
-    transition: transform 0.28s var(--ease), color 0.22s var(--ease);
-    white-space: nowrap;
-  }
-
-  .specimen-card:hover .specimen-word {
-    transform: scale(1.055);
-    color: var(--jade);
-  }
-
-  .s-serif {
-    font-family: var(--font-serif);
-    font-size: clamp(2.4rem, 5.2vw, 4.4rem);
-    font-weight: 400;
-    letter-spacing: -0.02em;
-  }
-
-  .s-brutal {
-    font-family: var(--font-brutal);
-    font-size: clamp(2.2rem, 4.8vw, 4.1rem);
-    font-weight: 900;
-    letter-spacing: -0.025em;
-    text-transform: uppercase;
-  }
-
-  .s-italic {
+  .chapter-num {
     font-family: var(--font-italic);
-    font-size: clamp(2.4rem, 5.2vw, 4.4rem);
     font-style: italic;
-    letter-spacing: 0.04em;
+    font-size: clamp(2.8rem, 5.2vw, 4.4rem);
+    line-height: 0.9;
+    color: rgba(153, 246, 228, 0.24);
+    user-select: none;
+    transition:
+      color 0.38s var(--ease-silk),
+      transform 0.58s var(--spring);
+    will-change: transform;
   }
 
-  .s-mono {
-    font-family: var(--font-mono);
-    font-size: clamp(2rem, 4.2vw, 3.6rem);
-    font-weight: 700;
-    letter-spacing: -0.05em;
-  }
-
-  .s-outline {
-    font-family: var(--font-geo);
-    font-size: clamp(2rem, 4.3vw, 3.65rem);
-    font-weight: 700;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: transparent;
-    -webkit-text-stroke: 1.3px rgba(236, 247, 245, 0.9);
-  }
-
-  .specimen-card:hover .s-outline {
-    color: transparent;
-    -webkit-text-stroke-color: var(--jade);
-  }
-
-  .s-slab {
-    font-family: var(--font-slab);
-    font-size: clamp(2.2rem, 4.6vw, 3.9rem);
-    font-weight: 700;
-    letter-spacing: 0.02em;
-  }
-
-  .specimen-idx {
-    position: absolute;
-    top: 18px;
-    left: 22px;
-    font-family: var(--font-mono);
-    font-size: 0.68rem;
-    letter-spacing: 0.18em;
-    color: rgba(153, 246, 228, 0.45);
-    z-index: 1;
-  }
-
-  .specimen-name {
-    position: absolute;
-    bottom: 18px;
-    right: 22px;
-    font-family: var(--font-mono);
-    font-size: 0.66rem;
-    letter-spacing: 0.18em;
-    text-transform: uppercase;
-    color: rgba(153, 246, 228, 0.42);
-    z-index: 1;
-    transition: color 0.22s var(--ease);
-  }
-
-  .specimen-card:hover .specimen-name,
-  .specimen-card.is-selected .specimen-name {
+  .chapter-row:hover .chapter-num,
+  .chapter-row.is-lit .chapter-num {
     color: var(--jade);
+    transform: translateX(8px) scale(1.06);
   }
+
+  .chapter-body {
+    max-width: 780px;
+  }
+
+  .chapter-tag {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+    color: var(--cyan-soft);
+    margin-bottom: 14px;
+    display: inline-block;
+    transition: transform 0.45s var(--spring);
+  }
+
+  .chapter-row:hover .chapter-tag,
+  .chapter-row.is-lit .chapter-tag {
+    transform: translateX(6px);
+  }
+
+  .chapter-title {
+    font-family: var(--font-serif);
+    font-size: clamp(1.5rem, 3.2vw, 2.5rem);
+    line-height: 1.38;
+    font-weight: 400;
+    letter-spacing: 0.02em;
+    color: var(--ink);
+    margin-bottom: 18px;
+    transition:
+      color 0.35s var(--ease-silk),
+      transform 0.52s var(--spring);
+  }
+
+  .chapter-row:hover .chapter-title,
+  .chapter-row.is-lit .chapter-title {
+    color: var(--jade);
+    transform: translateX(6px);
+  }
+
+  .chapter-text {
+    font-family: var(--font-serif);
+    font-size: clamp(0.98rem, 1.35vw, 1.12rem);
+    line-height: 2.02;
+    color: rgba(214, 236, 232, 0.76);
+    letter-spacing: 0.03em;
+    transition: color 0.35s var(--ease-silk);
+  }
+
+  .chapter-row:hover .chapter-text,
+  .chapter-row.is-lit .chapter-text {
+    color: rgba(236, 247, 245, 0.94);
+  }
+
+  /* =========================================================
+     KINETIC EPIGRAM STAGE (Interactive rotating thought)
+     ========================================================= */
+  .epigram-stage {
+    padding: clamp(56px, 9vw, 120px) 0;
+    text-align: center;
+    position: relative;
+    perspective: 1000px;
+  }
+
+  .epigram-viewport {
+    min-height: clamp(140px, 22vw, 220px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0 12px;
+    user-select: none;
+  }
+
+  .epigram-text {
+    font-family: var(--font-serif);
+    font-size: clamp(1.65rem, 4.1vw, 3.2rem);
+    line-height: 1.44;
+    font-weight: 400;
+    letter-spacing: 0.04em;
+    max-width: 920px;
+    color: var(--ink);
+    text-shadow: 0 0 36px rgba(45, 212, 191, 0.24);
+    transition:
+      opacity 0.2s var(--ease-silk),
+      transform 0.62s var(--spring),
+      filter 0.26s var(--ease-silk);
+    will-change: transform, opacity;
+  }
+
+  .epigram-text.is-exit {
+    opacity: 0;
+    transform: translateY(-20px) scale(0.95) rotateX(14deg);
+    filter: blur(8px);
+  }
+
+  .epigram-text.is-enter {
+    animation: epigramSpring 0.72s var(--spring) 1;
+  }
+
+  @keyframes epigramSpring {
+    0% { opacity: 0; transform: translateY(28px) scale(0.93) rotateX(-16deg); filter: blur(8px); }
+    56% { opacity: 1; transform: translateY(-5px) scale(1.022) rotateX(0deg); filter: blur(0); }
+    100% { opacity: 1; transform: translateY(0) scale(1) rotateX(0deg); filter: blur(0); }
+  }
+
+  .epigram-dots {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 12px;
+    margin-top: 28px;
+  }
+
+  .ep-dot {
+    width: 24px;
+    height: 2px;
+    border: none;
+    background: rgba(153, 246, 228, 0.22);
+    cursor: pointer;
+    border-radius: 999px;
+    transition: all 0.45s var(--spring);
+    padding: 0;
+  }
+
+  .ep-dot:hover {
+    background: rgba(153, 246, 228, 0.58);
+  }
+
+  .ep-dot.is-active {
+    width: 54px;
+    background: linear-gradient(90deg, var(--cyan), var(--jade));
+    box-shadow: 0 0 14px rgba(94, 234, 212, 0.55);
+  }
+
+  /* Asymmetric closing reflections */
+  .reflections {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(32px, 6vw, 72px);
+    padding: clamp(56px, 8vw, 108px) 0 clamp(76px, 11vw, 132px);
+  }
+
+  .reflection-item {
+    border-left: 1px solid rgba(153, 246, 228, 0.34);
+    padding-left: clamp(20px, 3vw, 34px);
+    transition: border-color 0.35s var(--ease-silk), transform 0.55s var(--spring);
+  }
+
+  .reflection-item:hover {
+    border-left-color: var(--jade);
+    transform: translateX(6px);
+  }
+
+  .reflection-head {
+    font-family: var(--font-serif);
+    font-size: clamp(1.18rem, 1.9vw, 1.48rem);
+    color: var(--jade);
+    letter-spacing: 0.08em;
+    margin-bottom: 16px;
+    font-weight: 400;
+  }
+
+  .reflection-body {
+    font-family: var(--font-serif);
+    font-size: clamp(0.96rem, 1.32vw, 1.08rem);
+    line-height: 2.05;
+    color: rgba(214, 236, 232, 0.78);
+    letter-spacing: 0.03em;
+  }
+
+  /* Spring scroll reveal classes */
+  .spring-reveal {
+    opacity: 0;
+    transform: translateY(44px) scale(0.955);
+    filter: blur(4px);
+    transition:
+      opacity 0.78s var(--ease-silk),
+      transform 0.96s var(--spring-soft),
+      filter 0.72s var(--ease-silk);
+    will-change: transform, opacity;
+  }
+
+  .spring-reveal.is-in {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+  }
+
+  .delay-1 { transition-delay: 0.08s; }
+  .delay-2 { transition-delay: 0.16s; }
+  .delay-3 { transition-delay: 0.24s; }
 
   /* Fast luminous marquee band */
   .marquee-band {
@@ -574,7 +784,7 @@
     user-select: none;
     position: relative;
     z-index: 3;
-    background: rgba(3, 14, 17, 0.46);
+    background: rgba(3, 14, 17, 0.42);
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
   }
@@ -598,12 +808,14 @@
 
   .m-item {
     font-size: clamp(1.35rem, 2.9vw, 2.2rem);
-    color: rgba(153, 246, 228, 0.38);
+    color: rgba(153, 246, 228, 0.36);
     white-space: nowrap;
-    transition: color 0.2s var(--ease);
+    transition: color 0.24s var(--ease-silk), transform 0.38s var(--spring);
+    display: inline-block;
   }
   .m-item:hover {
     color: var(--jade);
+    transform: scale(1.08);
   }
   .m-sep {
     width: 5px;
@@ -616,7 +828,7 @@
 
   /* Minimal footer */
   footer {
-    padding: 36px 0 46px;
+    padding: 36px 0 48px;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -638,20 +850,14 @@
     color: var(--jade);
   }
 
-  /* Entrance reveal */
-  .reveal {
-    opacity: 0;
-    transform: translateY(18px);
-    transition: opacity 0.6s var(--ease), transform 0.6s var(--ease);
-  }
-  .reveal.is-in {
-    opacity: 1;
-    transform: translateY(0);
-  }
-
-  @media (max-width: 760px) {
-    .specimen-grid {
+  @media (max-width: 780px) {
+    .prose-columns,
+    .reflections {
       grid-template-columns: 1fr;
+    }
+    .chapter-row {
+      grid-template-columns: 1fr;
+      gap: 14px;
     }
     .statement {
       letter-spacing: 0.14em;
@@ -660,9 +866,6 @@
       white-space: normal;
       word-break: break-word;
     }
-    .specimen-word {
-      white-space: normal;
-    }
     header {
       padding: 20px 0;
     }
@@ -670,6 +873,7 @@
 </style>
 </head>
 <body>
+  <div class="progress-bar" id="progressBar" aria-hidden="true"></div>
   <canvas id="shaderCanvas" aria-hidden="true"></canvas>
   <canvas id="flowCanvas" aria-hidden="true"></canvas>
   <div class="vignette" aria-hidden="true"></div>
@@ -682,14 +886,15 @@
       </div>
       <nav aria-label="Primary">
         <button class="nav-btn is-active" type="button" data-target="stage">INDEX</button>
-        <button class="nav-btn" type="button" data-target="specimens">TYPE</button>
+        <button class="nav-btn" type="button" data-target="thoughts">ESSAY</button>
+        <button class="nav-btn" type="button" data-target="epigrams">NOTES</button>
         <button class="nav-btn is-active" type="button" id="cycleToggle">AUTO</button>
       </nav>
     </header>
 
     <main>
       <section class="hero" id="stage">
-        <div class="hero-frame reveal is-in">
+        <div class="hero-frame">
           <span class="corner corner-tl"></span>
           <span class="corner corner-tr"></span>
           <span class="corner corner-bl"></span>
@@ -721,43 +926,94 @@
         </div>
       </section>
 
-      <section class="specimen-section" id="specimens">
-        <div class="specimen-grid reveal">
-          <button class="specimen-card is-selected" type="button" data-pick="serif">
-            <span class="specimen-idx">01</span>
-            <span class="specimen-word s-serif">best wahh</span>
-            <span class="specimen-name">Didot Serif</span>
-          </button>
+      <section class="editorial" id="thoughts">
+        <div class="section-divider"></div>
 
-          <button class="specimen-card" type="button" data-pick="brutal">
-            <span class="specimen-idx">02</span>
-            <span class="specimen-word s-brutal">best wahh</span>
-            <span class="specimen-name">Impact Black</span>
-          </button>
+        <article class="manifesto">
+          <div class="chapter-label spring-reveal">序 · 独白</div>
+          <h2 class="manifesto-lead spring-reveal delay-1">世界很吵，幸好我还能关掉声音。</h2>
+          <div class="prose-columns">
+            <p class="prose-text spring-reveal delay-2">
+              互联网给了每个人一块发光的幕布，也把无数情绪挤进了同一阵回声里。许多人急着被看见、被记住，我倒更愿意退后半步，守着一块不算太大的屏幕，安静地看潮起潮落。
+            </p>
+            <p class="prose-text spring-reveal delay-3">
+              所谓“孤家寡人”，并非刻意疏离，只是承认自己与喧嚣之间需要一点体面的距离。独处的时候，不必急着迎合谁的节奏，思绪才能慢慢沉下去，变得清澈。
+            </p>
+          </div>
+        </article>
 
-          <button class="specimen-card" type="button" data-pick="italic">
-            <span class="specimen-idx">03</span>
-            <span class="specimen-word s-italic">best wahh</span>
-            <span class="specimen-name">Palatino Italic</span>
-          </button>
+        <div class="chapters">
+          <article class="chapter-row spring-reveal" data-chapter="minecraft">
+            <div class="chapter-num parallax-num">I</div>
+            <div class="chapter-body">
+              <span class="chapter-tag">Minecraft</span>
+              <h3 class="chapter-title">在无尽的荒野里，搭一座无人造访的灯塔。</h3>
+              <p class="chapter-text">
+                一块一块堆叠的不是像素，而是秩序本身。现实里很多事情来不及重来，也没有那么多确定的回报；可在那个方方正正的世界里，天黑之前总能点燃一支火把，一锄一斧都算数。
+              </p>
+            </div>
+          </article>
 
-          <button class="specimen-card" type="button" data-pick="mono">
-            <span class="specimen-idx">04</span>
-            <span class="specimen-word s-mono">best wahh</span>
-            <span class="specimen-name">Monospace</span>
-          </button>
+          <article class="chapter-row spring-reveal" data-chapter="kards">
+            <div class="chapter-num parallax-num">II</div>
+            <div class="chapter-body">
+              <span class="chapter-tag">Kards</span>
+              <h3 class="chapter-title">算准退路的人，未必输在牌局本身。</h3>
+              <p class="chapter-text">
+                喜欢那种克制的博弈。手牌有限，前线只有一寸，每一步推进都带着试探与取舍。年轻时总想一口气赢下所有，后来才慢慢明白，能把一场原本混乱的局稳住，就已经足够体面。
+              </p>
+            </div>
+          </article>
 
-          <button class="specimen-card" type="button" data-pick="outline">
-            <span class="specimen-idx">05</span>
-            <span class="specimen-word s-outline">best wahh</span>
-            <span class="specimen-name">Geometric Stroke</span>
-          </button>
+          <article class="chapter-row spring-reveal" data-chapter="left">
+            <div class="chapter-num parallax-num">III</div>
+            <div class="chapter-body">
+              <span class="chapter-tag">Left</span>
+              <h3 class="chapter-title">夜色落下以后，能同行一段便算难得。</h3>
+              <p class="chapter-text">
+                有些时刻不需要大道理，只需要一束手电光穿透薄雾，确认身边还有人并肩走着。即便大部分时候习惯独来独往，也依然珍惜那些无需多言、只凭默契撑过去的片段。
+              </p>
+            </div>
+          </article>
 
-          <button class="specimen-card" type="button" data-pick="slab">
-            <span class="specimen-idx">06</span>
-            <span class="specimen-word s-slab">best wahh</span>
-            <span class="specimen-name">Rockwell Slab</span>
-          </button>
+          <article class="chapter-row spring-reveal" data-chapter="ai">
+            <div class="chapter-num parallax-num">IV</div>
+            <div class="chapter-body">
+              <span class="chapter-tag">AI</span>
+              <h3 class="chapter-title">当机器也开始写诗，人更该想清楚自己为何开口。</h3>
+              <p class="chapter-text">
+                它跑得很快，懂得很多，几乎能替我们拼凑出任何标准答案。越是如此，我越好奇那些笨拙的、犹豫的、带着体温的念头——真正珍贵的从来不是完美的句子，而是那个在深夜停下来发问的人。
+              </p>
+            </div>
+          </article>
+        </div>
+
+        <section class="epigram-stage" id="epigrams">
+          <div class="chapter-label spring-reveal" style="justify-content:center;">碎笔 · 夜思</div>
+          <div class="epigram-viewport" id="epigramTrigger" title="Click for next thought">
+            <p class="epigram-text" id="epigramText">慢一点，世界不会因为你赶路就变得更温柔。</p>
+          </div>
+          <div class="epigram-dots" id="epigramDots" role="group" aria-label="Thoughts">
+            <button class="ep-dot is-active" type="button" data-ep="0" aria-label="Note 1"></button>
+            <button class="ep-dot" type="button" data-ep="1" aria-label="Note 2"></button>
+            <button class="ep-dot" type="button" data-ep="2" aria-label="Note 3"></button>
+            <button class="ep-dot" type="button" data-ep="3" aria-label="Note 4"></button>
+          </div>
+        </section>
+
+        <div class="reflections">
+          <div class="reflection-item spring-reveal">
+            <h4 class="reflection-head">关于成长</h4>
+            <p class="reflection-body">
+              曾经以为长大就是把所有情绪藏好，后来才发现，真正的从容是允许自己偶尔迷惘、允许事情暂时没有答案，但第二天醒来依然愿意推开窗，把没做完的事继续做完。
+            </p>
+          </div>
+          <div class="reflection-item spring-reveal delay-1">
+            <h4 class="reflection-head">关于网络与现实</h4>
+            <p class="reflection-body">
+              隔着一层玻璃看世界，既容易看清，也容易误解。所以在这里少说几句，多留几行清醒的字；把热闹留给人群，把安稳留给日子。
+            </p>
+          </div>
         </div>
       </section>
     </main>
@@ -767,16 +1023,16 @@
     <div class="marquee-track">
       <span class="m-item" style="font-family:var(--font-serif);">best wahh</span><span class="m-sep"></span>
       <span class="m-item" style="font-family:var(--font-brutal);text-transform:uppercase;letter-spacing:-0.02em;">best wahh</span><span class="m-sep"></span>
-      <span class="m-item" style="font-family:var(--font-italic);font-style:italic;">best wahh</span><span class="m-sep"></span>
+      <span class="m-item" style="font-family:var(--font-italic);font-style:italic;">独处与清醒</span><span class="m-sep"></span>
       <span class="m-item" style="font-family:var(--font-mono);font-size:1.38rem;">best wahh</span><span class="m-sep"></span>
       <span class="m-item" style="font-family:var(--font-geo);text-transform:uppercase;letter-spacing:0.12em;">best wahh</span><span class="m-sep"></span>
-      <span class="m-item" style="font-family:var(--font-slab);font-weight:700;">best wahh</span><span class="m-sep"></span>
+      <span class="m-item" style="font-family:var(--font-slab);font-weight:700;">孤家寡人</span><span class="m-sep"></span>
       <span class="m-item" style="font-family:var(--font-serif);">best wahh</span><span class="m-sep"></span>
       <span class="m-item" style="font-family:var(--font-brutal);text-transform:uppercase;letter-spacing:-0.02em;">best wahh</span><span class="m-sep"></span>
-      <span class="m-item" style="font-family:var(--font-italic);font-style:italic;">best wahh</span><span class="m-sep"></span>
+      <span class="m-item" style="font-family:var(--font-italic);font-style:italic;">独处与清醒</span><span class="m-sep"></span>
       <span class="m-item" style="font-family:var(--font-mono);font-size:1.38rem;">best wahh</span><span class="m-sep"></span>
       <span class="m-item" style="font-family:var(--font-geo);text-transform:uppercase;letter-spacing:0.12em;">best wahh</span><span class="m-sep"></span>
-      <span class="m-item" style="font-family:var(--font-slab);font-weight:700;">best wahh</span><span class="m-sep"></span>
+      <span class="m-item" style="font-family:var(--font-slab);font-weight:700;">孤家寡人</span><span class="m-sep"></span>
     </div>
   </div>
 
@@ -792,8 +1048,14 @@
   'use strict';
 
   const STYLES = ['serif', 'brutal', 'italic', 'mono', 'outline', 'slab'];
+  const EPIGRAMS = [
+    '慢一点，世界不会因为你赶路就变得更温柔。',
+    '我们终其一生都在寻找回音，后来学会先听清自己。',
+    '青春不是永远热烈，而是在看清平庸之后，依然肯认真喜欢点什么。',
+    '留白不是什么都没有，是给风和念头留出的门。'
+  ];
 
-  // Cyan / teal / celadon palettes for each interactive tag (zero gold)
+  // Cyan / teal / celadon palettes for each tag (zero gold)
   const PALETTES = {
     default:   { c1: [0.02, 0.22, 0.24], c2: [0.07, 0.62, 0.56], c3: [0.45, 0.94, 0.87], rgb: '94, 234, 212' },
     minecraft: { c1: [0.02, 0.22, 0.16], c2: [0.09, 0.64, 0.44], c3: [0.56, 0.95, 0.76], rgb: '110, 231, 183' },
@@ -803,10 +1065,13 @@
   };
 
   let currentIdx = 0;
+  let epIndex = 0;
   let activeTag = null;
   let autoCycle = true;
   let cycleTimer = null;
+  let epTimer = null;
   let switchTimeout = null;
+  let epTimeout = null;
 
   let curC1 = [...PALETTES.default.c1];
   let curC2 = [...PALETTES.default.c2];
@@ -814,42 +1079,45 @@
   let targetPal = PALETTES.default;
   let energyBoost = 0;
 
+  const progressBar = document.getElementById('progressBar');
   const heroWord = document.getElementById('heroWord');
   const heroTrigger = document.getElementById('heroTrigger');
   const cycleToggle = document.getElementById('cycleToggle');
   const pickButtons = document.querySelectorAll('[data-pick]');
   const tagButtons = document.querySelectorAll('[data-tag]');
+  const chapterRows = document.querySelectorAll('.chapter-row[data-chapter]');
   const navButtons = document.querySelectorAll('.nav-btn[data-target]');
-  const revealEls = document.querySelectorAll('.reveal');
+  const revealEls = document.querySelectorAll('.spring-reveal, .section-divider');
+  const parallaxNums = document.querySelectorAll('.parallax-num');
+  const epigramText = document.getElementById('epigramText');
+  const epigramTrigger = document.getElementById('epigramTrigger');
+  const epDots = document.querySelectorAll('.ep-dot');
 
-  function applyStyle(styleName, scrollTop = false) {
+  function applyStyle(styleName) {
     const idx = STYLES.indexOf(styleName);
     if (idx === -1) return;
     currentIdx = idx;
 
     if (switchTimeout) clearTimeout(switchTimeout);
+    heroWord.classList.remove('is-pop');
     heroWord.classList.add('is-switching');
 
     switchTimeout = setTimeout(() => {
       heroWord.setAttribute('data-style', styleName);
       heroWord.classList.remove('is-switching');
-    }, 125);
+      void heroWord.offsetWidth;
+      heroWord.classList.add('is-pop');
+    }, 120);
 
     pickButtons.forEach((btn) => {
-      const match = btn.getAttribute('data-pick') === styleName;
-      btn.classList.toggle('is-active', match);
-      btn.classList.toggle('is-selected', match);
+      btn.classList.toggle('is-active', btn.getAttribute('data-pick') === styleName);
     });
 
-    energyBoost = Math.min(1.4, energyBoost + 0.42);
-
-    if (scrollTop) {
-      document.getElementById('stage').scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
+    energyBoost = Math.min(1.4, energyBoost + 0.36);
   }
 
   function nextStyle() {
-    applyStyle(STYLES[(currentIdx + 1) % STYLES.length], false);
+    applyStyle(STYLES[(currentIdx + 1) % STYLES.length]);
   }
 
   function resetCycle() {
@@ -858,10 +1126,30 @@
       cycleTimer = null;
     }
     if (autoCycle) {
-      // Fast, energetic rhythm
       cycleTimer = setInterval(nextStyle, 1180);
     }
     cycleToggle.classList.toggle('is-active', autoCycle);
+  }
+
+  function showEpigram(index) {
+    epIndex = (index + EPIGRAMS.length) % EPIGRAMS.length;
+    if (epTimeout) clearTimeout(epTimeout);
+    epigramText.classList.remove('is-enter');
+    epigramText.classList.add('is-exit');
+
+    epTimeout = setTimeout(() => {
+      epigramText.textContent = EPIGRAMS[epIndex];
+      epigramText.classList.remove('is-exit');
+      void epigramText.offsetWidth;
+      epigramText.classList.add('is-enter');
+    }, 180);
+
+    epDots.forEach((d, i) => d.classList.toggle('is-active', i === epIndex));
+  }
+
+  function resetEpTimer() {
+    if (epTimer) clearInterval(epTimer);
+    epTimer = setInterval(() => showEpigram(epIndex + 1), 4200);
   }
 
   heroTrigger.addEventListener('click', () => {
@@ -871,9 +1159,7 @@
 
   pickButtons.forEach((btn) => {
     btn.addEventListener('click', () => {
-      const style = btn.getAttribute('data-pick');
-      const isCard = btn.classList.contains('specimen-card');
-      applyStyle(style, isCard);
+      applyStyle(btn.getAttribute('data-pick'));
       resetCycle();
     });
   });
@@ -881,6 +1167,19 @@
   cycleToggle.addEventListener('click', () => {
     autoCycle = !autoCycle;
     resetCycle();
+  });
+
+  epigramTrigger.addEventListener('click', () => {
+    showEpigram(epIndex + 1);
+    resetEpTimer();
+    energyBoost = Math.min(1.6, energyBoost + 0.45);
+  });
+
+  epDots.forEach((dot) => {
+    dot.addEventListener('click', () => {
+      showEpigram(Number(dot.getAttribute('data-ep')));
+      resetEpTimer();
+    });
   });
 
   navButtons.forEach((btn) => {
@@ -899,12 +1198,21 @@
         activeTag = null;
         btn.classList.remove('is-active');
         targetPal = PALETTES.default;
+        chapterRows.forEach((r) => r.classList.remove('is-lit'));
       } else {
         activeTag = key;
         tagButtons.forEach((b) => b.classList.toggle('is-active', b === btn));
         targetPal = PALETTES[key] || PALETTES.default;
+        chapterRows.forEach((r) => {
+          const match = r.getAttribute('data-chapter') === key;
+          r.classList.toggle('is-lit', match);
+        });
+        const targetRow = document.querySelector(`.chapter-row[data-chapter="${key}"]`);
+        if (targetRow) {
+          targetRow.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
       }
-      energyBoost = 1.6;
+      energyBoost = 1.65;
       spawnBurst(window.innerWidth * 0.5, window.innerHeight * 0.45, 28);
     });
   });
@@ -917,12 +1225,30 @@
       resetCycle();
     } else if (e.key === 'ArrowLeft') {
       e.preventDefault();
-      applyStyle(STYLES[(currentIdx - 1 + STYLES.length) % STYLES.length], false);
+      applyStyle(STYLES[(currentIdx - 1 + STYLES.length) % STYLES.length]);
       resetCycle();
     }
   });
 
-  // Scroll reveal
+  // Scroll progress bar & subtle parallax numeral drift
+  let scrollProgress = 0;
+  function onScroll() {
+    const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    scrollProgress = Math.min(1, Math.max(0, window.scrollY / maxScroll));
+    progressBar.style.transform = `scaleX(${scrollProgress.toFixed(4)})`;
+
+    const vh = window.innerHeight;
+    parallaxNums.forEach((el) => {
+      const rect = el.getBoundingClientRect();
+      const center = (rect.top + rect.height * 0.5 - vh * 0.5) / vh;
+      const yShift = center * -28;
+      el.style.transform = `translate3d(0, ${yShift.toFixed(1)}px, 0)`;
+    });
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+
+  // Nonlinear spring scroll reveal
   if ('IntersectionObserver' in window) {
     const io = new IntersectionObserver((entries) => {
       entries.forEach((entry) => {
@@ -931,10 +1257,8 @@
           io.unobserve(entry.target);
         }
       });
-    }, { threshold: 0.1 });
-    revealEls.forEach((el) => {
-      if (!el.classList.contains('is-in')) io.observe(el);
-    });
+    }, { threshold: 0.14 });
+    revealEls.forEach((el) => io.observe(el));
   } else {
     revealEls.forEach((el) => el.classList.add('is-in'));
   }
@@ -951,7 +1275,7 @@
   }, { passive: true });
 
   window.addEventListener('pointerdown', (e) => {
-    energyBoost = Math.min(1.8, energyBoost + 0.65);
+    energyBoost = Math.min(1.85, energyBoost + 0.62);
     spawnBurst(e.clientX, e.clientY, 16);
   }, { passive: true });
 
@@ -971,9 +1295,7 @@
 
       const vsSrc = `
         attribute vec2 aPos;
-        void main() {
-          gl_Position = vec4(aPos, 0.0, 1.0);
-        }
+        void main() { gl_Position = vec4(aPos, 0.0, 1.0); }
       `;
 
       const fsSrc = `
@@ -1018,16 +1340,14 @@
           vec2 p = (gl_FragCoord.xy - 0.5 * uRes.xy) / min(uRes.x, uRes.y);
           vec2 m = (uMouse - 0.5 * uRes.xy) / min(uRes.x, uRes.y);
 
-          float t = uTime * 0.42;
+          float t = uTime * 0.44;
 
-          // Subtle vortex ripple toward cursor
           float md = length(p - m);
           float swirl = exp(-md * 2.6) * 0.52;
           float sa = swirl * (1.2 + uBoost * 0.6);
           vec2 pm = p - m;
           p = m + mat2(cos(sa), -sin(sa), sin(sa), cos(sa)) * pm;
 
-          // Two-stage domain warping for liquid ink-silk flow
           vec2 q = vec2(
             fbm(p * 1.35 + vec2(t * 0.55, -t * 0.35)),
             fbm(p * 1.35 + vec2(5.2 - t * 0.4, 1.3 + t * 0.6))
@@ -1040,23 +1360,17 @@
 
           float f = fbm(p * 1.45 + 2.6 * r + vec2(0.0, t * 0.2));
 
-          // Silky ribbon ridges (caustic-like poetic light folds)
           float silk = abs(sin((f * 3.8 + q.x * 2.1 - r.y * 1.7) * 3.14159));
           silk = pow(1.0 - silk, 4.2);
 
-          vec3 base = vec3(0.010, 0.032, 0.038);
+          vec3 base = vec3(0.008, 0.028, 0.034);
           vec3 col = mix(base, uC1, smoothstep(0.18, 0.78, f));
           col = mix(col, uC2, smoothstep(0.32, 0.92, length(q) * 0.78));
-          col += uC3 * silk * (0.28 + 0.14 * uBoost);
+          col += uC3 * silk * (0.26 + 0.14 * uBoost);
+          col += uC2 * exp(-md * 3.2) * (0.22 + 0.16 * uBoost);
 
-          // Soft cursor lantern glow
-          col += uC2 * exp(-md * 3.2) * (0.24 + 0.18 * uBoost);
-
-          // Edge darkening for gallery depth
-          float vig = 1.0 - smoothstep(0.38, 1.32, length(uv - 0.5) * 1.5);
-          col *= (0.58 + 0.55 * vig);
-
-          // Subtle film dither
+          float vig = 1.0 - smoothstep(0.36, 1.32, length(uv - 0.5) * 1.5);
+          col *= (0.54 + 0.54 * vig);
           col += (hash(gl_FragCoord.xy + t) - 0.5) * 0.012;
 
           gl_FragColor = vec4(col, 1.0);
@@ -1067,10 +1381,7 @@
         const s = gl.createShader(type);
         gl.shaderSource(s, src);
         gl.compileShader(s);
-        if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
-          return null;
-        }
-        return s;
+        return gl.getShaderParameter(s, gl.COMPILE_STATUS) ? s : null;
       }
 
       const vs = compile(gl.VERTEX_SHADER, vsSrc);
@@ -1128,11 +1439,11 @@
     return {
       x, y,
       px: x, py: y,
-      speed: Math.random() * 2.4 + 1.4,
+      speed: Math.random() * 2.5 + 1.4,
       life: Math.floor(Math.random() * 140) + 70,
       age: 0,
       width: Math.random() * 1.4 + 0.55,
-      alpha: Math.random() * 0.42 + 0.16,
+      alpha: Math.random() * 0.4 + 0.14,
       phase: Math.random() * Math.PI * 2
     };
   }
@@ -1181,7 +1492,6 @@
   function frame(now) {
     const t = (now - startTime) * 0.001;
 
-    // Smooth pointer & color interpolation
     smoothX += (ptrX - smoothX) * 0.1;
     smoothY += (ptrY - smoothY) * 0.1;
     energyBoost *= 0.94;
@@ -1192,9 +1502,8 @@
       curC3[i] += (targetPal.c3[i] - curC3[i]) * 0.04;
     }
 
-    // 1. Render WebGL fluid shader
     if (hasWebGL && gl && glProgram) {
-      gl.uniform1f(uTime, t * 1.45);
+      gl.uniform1f(uTime, t * 1.45 + scrollProgress * 1.6);
       gl.uniform2f(uRes, shaderCanvas.width, shaderCanvas.height);
       gl.uniform2f(uMouse, smoothX * dpr, (h - smoothY) * dpr);
       gl.uniform3f(uC1, curC1[0], curC1[1], curC1[2]);
@@ -1204,7 +1513,6 @@
       gl.drawArrays(gl.TRIANGLES, 0, 6);
     }
 
-    // 2. Render flowing ink-light streamline trails
     ctx.globalCompositeOperation = 'destination-out';
     ctx.fillStyle = hasWebGL ? 'rgba(0, 0, 0, 0.11)' : 'rgba(3, 9, 11, 0.1)';
     ctx.fillRect(0, 0, w, h);
@@ -1212,7 +1520,6 @@
 
     const rgb = targetPal.rgb;
 
-    // If WebGL is unavailable, draw layered fluid silk waves on Canvas 2D as fallback
     if (!hasWebGL) {
       for (let k = 0; k < 5; k++) {
         ctx.beginPath();
@@ -1230,7 +1537,6 @@
       }
     }
 
-    // Flowing curl-field luminous filaments
     const speedMult = 1 + energyBoost * 0.85;
     for (let i = 0; i < streams.length; i++) {
       const s = streams[i];
@@ -1247,7 +1553,6 @@
       let vx = Math.cos(angle) * s.speed * speedMult;
       let vy = Math.sin(angle) * s.speed * speedMult;
 
-      // Cursor swirl pull
       const dx = smoothX - s.x;
       const dy = smoothY - s.y;
       const dist = Math.hypot(dx, dy);
@@ -1277,7 +1582,6 @@
       }
     }
 
-    // Burst sparks on click / tag switch
     for (let i = bursts.length - 1; i >= 0; i--) {
       const b = bursts[i];
       b.x += b.vx;
@@ -1303,6 +1607,7 @@
   if (rafId) cancelAnimationFrame(rafId);
   rafId = requestAnimationFrame(frame);
   resetCycle();
+  resetEpTimer();
 })();
 </script>
 </body>
